@@ -1,4 +1,4 @@
-/* ══════════════════════════════════════════════════════════════
+/* ═══════════════════════════════════════════════════════════════
    Pembungkus aplikasi SIM Kontraktor (PWA)
    • Memuat Web App GAS yang SAMA (URL /exec) di layar penuh.
    • Tidak menyimpan data proyek/keuangan apa pun — login & data tetap
@@ -27,7 +27,7 @@
   function loadApp() {
     hide('offline');
     if (!navigator.onLine) { hideSplash(); show('offline'); return; }
-    splash.classList.remove('hidden', 'fade');
+    if (!snapShown) splash.classList.remove('hidden', 'fade');
     $('splashMsg').textContent = 'Memuat aplikasi…';
     loaded = false;
     if (frame) frame.remove();
@@ -42,7 +42,7 @@
     wrap.appendChild(frame);
     // koneksi lambat: beri tahu, lalu tetap tampilkan aplikasi
     setTimeout(function () { if (!loaded) $('splashMsg').textContent = 'Koneksi lambat, mohon tunggu…'; }, 8000);
-    setTimeout(function () { if (!loaded) hideSplash(); }, 20000);
+    setTimeout(function () { if (!loaded) { hideSplash(); hideSnap(); } }, 20000);
   }
 
   // v1.1: aplikasi di dalam memberi sinyal "siap" begitu tampilannya muncul → layar pembuka ditutup
@@ -51,15 +51,64 @@
     var host = '';
     try { host = new URL(e.origin).hostname; } catch (x) { return; }
     if (!/\.googleusercontent\.com$/.test(host) && host !== 'script.google.com') return;
-    if (e.data && e.data.simk === 'ready') { loaded = true; hideSplash(); }
+    var d = e.data || {};
+    if (d.simk === 'ready') {
+      loaded = true; hideSplash(); hideSnap();
+      if (d.state === 'login') clearSnap();            // sudah logout / sesi habis → jangan tampilkan salinan lagi
+    } else if (d.simk === 'snapshot' && typeof d.html === 'string' && d.html.length < 400000) {
+      saveSnap(d);
+    }
   });
+
+  // ── v1.2: salinan tampilan aplikasi (dikirim oleh aplikasi sendiri; tanpa data bisnis) ──
+  var snapShown = false;
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+  function lsDel(k) { try { localStorage.removeItem(k); } catch (e) { /* abaikan */ } }
+  function attr(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+  function saveSnap(d) {
+    var body = { html: d.html, theme: d.theme === 'dark' ? 'dark' : 'light', rootStyle: String(d.rootStyle || '').slice(0, 2000), bodyClass: String(d.bodyClass || '').slice(0, 300) };
+    lsSet('simk_snap', JSON.stringify(body));
+    if (Array.isArray(d.links) && typeof d.css === 'string' && d.css.length < 600000) {
+      var links = d.links.filter(function (h) { return /^https:\/\/(cdn\.jsdelivr\.net|fonts\.googleapis\.com)\//.test(h); });
+      lsSet('simk_snap_head', JSON.stringify({ links: links, css: d.css }));
+    }
+  }
+  function clearSnap() { lsDel('simk_snap'); lsDel('simk_snap_head'); }
+  function showSnap() {
+    var s = null, h = null;
+    try { s = JSON.parse(lsGet('simk_snap') || 'null'); h = JSON.parse(lsGet('simk_snap_head') || 'null'); } catch (e) { return false; }
+    if (!s || !h || !s.html) return false;
+    var doc = '<!DOCTYPE html><html lang="id" data-theme="' + attr(s.theme) + '" data-bs-theme="' + attr(s.theme) + '" style="' + attr(s.rootStyle) + '"><head><meta charset="utf-8">' +
+      '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
+      h.links.map(function (l) { return '<link rel="stylesheet" href="' + attr(l) + '">'; }).join('') +
+      '<style>' + String(h.css).replace(/<\/style/gi, '<\\/style') + '</style></head><body class="' + attr(s.bodyClass) + '">' + s.html + '</body></html>';
+    var f = document.createElement('iframe');
+    f.setAttribute('sandbox', '');               // tanpa skrip, tanpa akses apa pun — hanya gambar tampilan
+    f.setAttribute('tabindex', '-1');
+    f.title = 'Memuat';
+    f.srcdoc = doc;
+    var w = $('snapWrap'); w.innerHTML = ''; w.appendChild(f);
+    w.classList.remove('hidden', 'fade');
+    snapShown = true;
+    splash.classList.add('hidden');
+    setTimeout(hideSnap, 25000);                  // pengaman bila aplikasi tidak merespons
+    return true;
+  }
+  function hideSnap() {
+    if (!snapShown) return; snapShown = false;
+    var w = $('snapWrap'); w.classList.add('fade');
+    setTimeout(function () { w.classList.add('hidden'); w.innerHTML = ''; }, 300);
+  }
+
+  if (URL_OK.test(EXEC_URL) && navigator.onLine) showSnap();
 
   if (!URL_OK.test(EXEC_URL)) {
     hideSplash(); show('setup');
   } else {
     loadApp();
     window.addEventListener('online', function () { if (!loaded || !$('offline').classList.contains('hidden')) loadApp(); });
-    window.addEventListener('offline', function () { if (!loaded) { hideSplash(); show('offline'); } });
+    window.addEventListener('offline', function () { if (!loaded) { hideSplash(); hideSnap(); show('offline'); } });
     $('btnRetry').addEventListener('click', loadApp);
   }
 
