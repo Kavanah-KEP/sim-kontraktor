@@ -3,7 +3,7 @@
    • Memuat Web App GAS yang SAMA (URL /exec) di layar penuh.
    • Tidak menyimpan data proyek/keuangan apa pun — login & data tetap
      ditangani aplikasi GAS seperti biasa.
-   ══════════════════════════════════════════════════════════════ */
+   ═══════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
   var cfg = window.SIMK_CONFIG || {};
@@ -44,6 +44,15 @@
     setTimeout(function () { if (!loaded) $('splashMsg').textContent = 'Koneksi lambat, mohon tunggu…'; }, 8000);
     setTimeout(function () { if (!loaded) hideSplash(); }, 20000);
   }
+
+  // v1.1: aplikasi di dalam memberi sinyal "siap" begitu tampilannya muncul → layar pembuka ditutup
+  // tanpa menunggu seluruh grafik, font, dan foto selesai dimuat.
+  window.addEventListener('message', function (e) {
+    var host = '';
+    try { host = new URL(e.origin).hostname; } catch (x) { return; }
+    if (!/\.googleusercontent\.com$/.test(host) && host !== 'script.google.com') return;
+    if (e.data && e.data.simk === 'ready') { loaded = true; hideSplash(); }
+  });
 
   if (!URL_OK.test(EXEC_URL)) {
     hideSplash(); show('setup');
