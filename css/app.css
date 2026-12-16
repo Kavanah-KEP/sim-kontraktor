@@ -1,0 +1,39 @@
+/* Pembungkus aplikasi SIM Kontraktor — warna sama dengan aplikasi (navy + emas) */
+:root { --navy: #1A1A2E; --gold: #D4A017; --gold-soft: #F6D57A; --text: #E7E9F0; --muted: #A5A7BC; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--navy); color: var(--text);
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; overflow: hidden; }
+body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.hidden { display: none !important; }
+
+.frame-wrap { position: fixed; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background: #F4F6F9; }
+.frame-wrap iframe { width: 100%; height: 100%; border: 0; display: block; background: #F4F6F9; }
+
+.splash { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 6px; background: var(--navy); transition: opacity .35s ease; text-align: center; padding: 24px; }
+.splash.fade { opacity: 0; pointer-events: none; }
+.splash img { border-radius: 22px; box-shadow: 0 12px 32px rgba(0,0,0,.35); margin-bottom: 14px; }
+.splash-name { font-weight: 700; font-size: 22px; color: #fff; letter-spacing: .2px; }
+.splash-sub { font-size: 13px; color: var(--muted); }
+.splash-msg { font-size: 13px; color: var(--muted); min-height: 18px; }
+.spinner { width: 28px; height: 28px; margin: 22px 0 10px; border-radius: 50%;
+  border: 3px solid rgba(246,213,122,.25); border-top-color: var(--gold); animation: spin .9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.panel { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; padding: 32px; background: var(--navy); gap: 8px; }
+.panel img { border-radius: 16px; margin-bottom: 10px; }
+.panel h1 { font-size: 19px; margin: 0; color: #fff; }
+.panel p { max-width: 380px; margin: 0 0 12px; color: var(--muted); line-height: 1.55; font-size: 14px; }
+.panel b { color: var(--gold-soft); font-weight: 600; }
+.panel button, .install-bar button { background: var(--gold); color: #1E293B; border: 0; border-radius: 10px;
+  padding: 11px 22px; font-weight: 700; font-size: 14px; cursor: pointer; font-family: inherit; }
+
+.install-bar { position: fixed; z-index: 25; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom));
+  max-width: 520px; margin: 0 auto; display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 12px;
+  background: var(--navy); border: 1px solid rgba(212,160,23,.45); border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.35);
+  font-size: 13.5px; color: #fff; }
+.install-bar img { border-radius: 9px; flex: 0 0 auto; }
+.install-bar span { flex: 1; line-height: 1.35; }
+.install-bar button { padding: 8px 14px; font-size: 13px; }
+.install-bar .close { background: transparent; color: var(--muted); font-size: 22px; padding: 2px 8px; line-height: 1; }
