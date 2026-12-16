@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; frame-src https://script.google.com https://*.googleusercontent.com; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>SIM Kontraktor</title>
+  <meta name="description" content="Sistem Manajemen Kontraktor">
+  <meta name="theme-color" content="#1A1A2E">
+
+  <!-- Aplikasi terinstal (Android, Windows, Mac, Linux) -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+
+  <!-- iPhone / iPad -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SIM Kontraktor">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <!-- Layar pembuka (tampil sampai aplikasi selesai dimuat) -->
+  <div id="splash" class="splash" role="status" aria-live="polite">
+    <img src="icons/icon-192.png" width="96" height="96" alt="">
+    <div class="splash-name">SIM Kontraktor</div>
+    <div class="splash-sub">Sistem Manajemen Kontraktor</div>
+    <div class="spinner" aria-hidden="true"></div>
+    <div id="splashMsg" class="splash-msg">Memuat aplikasi…</div>
+  </div>
+
+  <!-- Aplikasi (dimuat dari URL Web App yang sama dengan versi web) -->
+  <main id="frameWrap" class="frame-wrap"></main>
+
+  <!-- Pesan tanpa internet -->
+  <div id="offline" class="panel hidden" role="alert">
+    <img src="icons/icon-96.png" width="64" height="64" alt="">
+    <h1>Tidak ada koneksi internet</h1>
+    <p>Data SIM Kontraktor tersimpan aman di server. Sambungkan internet lalu coba lagi.</p>
+    <button id="btnRetry" type="button">Coba lagi</button>
+  </div>
+
+  <!-- Pesan bila config.js belum diisi -->
+  <div id="setup" class="panel hidden" role="alert">
+    <img src="icons/icon-96.png" width="64" height="64" alt="">
+    <h1>URL aplikasi belum diatur</h1>
+    <p>Buka file <b>js/config.js</b>, isi <b>EXEC_URL</b> dengan URL Web App yang berakhiran <b>/exec</b>, lalu unggah ulang.</p>
+  </div>
+
+  <!-- Ajakan memasang aplikasi (hanya saat dibuka lewat browser) -->
+  <div id="installBar" class="install-bar hidden">
+    <img src="icons/icon-96.png" width="36" height="36" alt="">
+    <span id="installText">Pasang SIM Kontraktor di perangkat ini</span>
+    <button id="btnInstall" type="button" class="hidden">Pasang</button>
+    <button id="btnCloseInstall" type="button" class="close" aria-label="Tutup">×</button>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
