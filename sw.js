@@ -1,7 +1,7 @@
 /* Service worker pembungkus SIM Kontraktor
    KEAMANAN: hanya menyimpan file tampilan pembungkus di folder ini.
    Permintaan ke Google (aplikasi, login, data) TIDAK PERNAH disentuh atau disimpan. */
-const VERSI = 'simk-shell-v2';   // naikkan (v2, v3, …) setiap kali file pembungkus diubah
+const VERSI = 'simk-shell-v3';   // naikkan (v2, v3, …) setiap kali file pembungkus diubah
 const FILE_SHELL = [
   './', './index.html', './css/app.css', './js/app.js', './js/config.js', './manifest.webmanifest',
   './icons/icon-96.png', './icons/icon-192.png', './icons/icon-512.png', './icons/favicon.ico'

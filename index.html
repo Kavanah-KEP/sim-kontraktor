@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; frame-src https://script.google.com https://*.googleusercontent.com; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src https://cdn.jsdelivr.net https://fonts.gstatic.com data:; img-src 'self' data: https://drive.google.com https://*.googleusercontent.com; frame-src https://script.google.com https://*.googleusercontent.com; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>SIM Kontraktor</title>
   <meta name="description" content="Sistem Manajemen Kontraktor">
@@ -35,6 +35,9 @@
 
   <!-- Aplikasi (dimuat dari URL Web App yang sama dengan versi web) -->
   <main id="frameWrap" class="frame-wrap"></main>
+
+  <!-- v1.2: tampilan aplikasi instan (salinan tata letak terakhir, tanpa data) sambil aplikasi asli dimuat -->
+  <div id="snapWrap" class="snap-wrap hidden" aria-hidden="true"></div>
 
   <!-- Pesan tanpa internet -->
   <div id="offline" class="panel hidden" role="alert">
