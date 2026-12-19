@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   Pembungkus aplikasi SIM Kontraktor (PWA)
+   Pembungkus aplikasi SIM Kontraktor (PWA) — v1.3
    • Memuat Web App GAS yang SAMA (URL /exec) di layar penuh.
    • Tidak menyimpan data proyek/keuangan apa pun — login & data tetap
      ditangani aplikasi GAS seperti biasa.
@@ -27,7 +27,7 @@
   function loadApp() {
     hide('offline');
     if (!navigator.onLine) { hideSplash(); show('offline'); return; }
-    if (!snapShown) splash.classList.remove('hidden', 'fade');
+    if (!snapShown && !loginShown) splash.classList.remove('hidden', 'fade');
     $('splashMsg').textContent = 'Memuat aplikasi…';
     loaded = false;
     if (frame) frame.remove();
@@ -42,11 +42,12 @@
     wrap.appendChild(frame);
     // koneksi lambat: beri tahu, lalu tetap tampilkan aplikasi
     setTimeout(function () { if (!loaded) $('splashMsg').textContent = 'Koneksi lambat, mohon tunggu…'; }, 8000);
-    setTimeout(function () { if (!loaded) { hideSplash(); hideSnap(); } }, 20000);
+    setTimeout(function () { if (!loaded) { hideSplash(); hideSnap(); hideLogin(); } }, 20000);
   }
 
   // v1.1: aplikasi di dalam memberi sinyal "siap" begitu tampilannya muncul → layar pembuka ditutup
   // tanpa menunggu seluruh grafik, font, dan foto selesai dimuat.
+  var lastState = '', appOn = false;
   window.addEventListener('message', function (e) {
     var host = '';
     try { host = new URL(e.origin).hostname; } catch (x) { return; }
@@ -54,9 +55,21 @@
     var d = e.data || {};
     if (d.simk === 'ready') {
       loaded = true; hideSplash(); hideSnap();
-      if (d.state === 'login') clearSnap();            // sudah logout / sesi habis → jangan tampilkan salinan lagi
+      if (d.state === 'login') {
+        clearSnap();                                   // sudah logout / sesi habis → jangan tampilkan salinan lagi
+        appOn = false;
+        handoffLogin(e.source, e.origin);              // v1.3: teruskan isian form masuk instan ke aplikasi
+      } else {
+        appOn = true; markSeen();
+        hideLogin(true);
+      }
+      lastState = d.state;
     } else if (d.simk === 'snapshot' && typeof d.html === 'string' && d.html.length < 400000) {
-      saveSnap(d);
+      if (lastState === 'login') lsSet('simk_login_at', String(Date.now()));   // baru saja masuk
+      lastState = 'app'; appOn = true; markSeen();
+      if (d.persist === false) clearSnap(); else saveSnap(d);
+    } else if (d.simk === 'loginsnap' && typeof d.html === 'string' && d.html.length < 200000 && typeof d.css === 'string' && d.css.length < 600000) {
+      saveLoginSnap(d);
     }
   });
 
@@ -101,14 +114,109 @@
     setTimeout(function () { w.classList.add('hidden'); w.innerHTML = ''; }, 300);
   }
 
-  if (URL_OK.test(EXEC_URL) && navigator.onLine) showSnap();
+  // ── v1.3: HALAMAN MASUK INSTAN ─────────────────────────────────
+  // Salinan halaman masuk (hanya logo, nama perusahaan & foto). Form-nya langsung bisa diketik;
+  // begitu aplikasi asli siap, isian diteruskan ke sana dan aplikasi asli yang memverifikasi.
+  var loginShown = false, loginFrame = null, pend = null;
+  var SESI_IDLE = 6 * 3600e3 - 10 * 60e3, SESI_MAKS = 24 * 3600e3 - 10 * 60e3;   // sama dengan batas sesi di server
+  function markSeen() { if (appOn) lsSet('simk_seen', String(Date.now())); }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') markSeen(); });
+  window.addEventListener('pagehide', markSeen);
+  setInterval(function () { if (document.visibilityState === 'visible') markSeen(); }, 60000);
+  function sesiMungkinHabis() {
+    var now = Date.now(), seen = Number(lsGet('simk_seen') || 0), at = Number(lsGet('simk_login_at') || 0);
+    return (seen && now - seen > SESI_IDLE) || (at && now - at > SESI_MAKS);
+  }
+  function saveLoginSnap(d) {
+    var links = Array.isArray(d.links) ? d.links.filter(function (h) { return /^https:\/\/(cdn\.jsdelivr\.net|fonts\.googleapis\.com)\//.test(h); }) : [];
+    lsSet('simk_snap_login', JSON.stringify({ html: d.html, css: d.css, links: links, theme: d.theme === 'dark' ? 'dark' : 'light',
+      rootStyle: String(d.rootStyle || '').slice(0, 2000), bodyClass: String(d.bodyClass || '').slice(0, 300) }));
+  }
+  function buildDoc(s, links, css) {
+    return '<!DOCTYPE html><html lang="id" data-theme="' + attr(s.theme) + '" data-bs-theme="' + attr(s.theme) + '" style="' + attr(s.rootStyle) + '"><head><meta charset="utf-8">' +
+      '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
+      (links || []).map(function (l) { return '<link rel="stylesheet" href="' + attr(l) + '">'; }).join('') +
+      '<style>' + String(css || '').replace(/<\/style/gi, '<\\/style') + '</style></head><body class="' + attr(s.bodyClass) + '">' + s.html + '</body></html>';
+  }
+  function showLoginSnap() {
+    var s = null;
+    try { s = JSON.parse(lsGet('simk_snap_login') || 'null'); } catch (e) { return false; }
+    if (!s || !s.html) return false;
+    var f = document.createElement('iframe');
+    f.title = 'Masuk';
+    f.srcdoc = buildDoc(s, s.links, s.css);       // tanpa skrip di dalamnya; tombol & isian diatur dari sini
+    f.addEventListener('load', function () { wireLogin(f); });
+    var w = $('loginWrap'); w.innerHTML = ''; w.appendChild(f);
+    w.classList.remove('hidden', 'fade');
+    loginFrame = f; loginShown = true;
+    splash.classList.add('hidden');
+    setTimeout(function () { if (loginShown && !pend) hideLogin(); }, 25000);   // pengaman
+    return true;
+  }
+  function el(id) { try { return loginFrame.contentDocument.getElementById(id); } catch (e) { return null; } }
+  function wireLogin(f) {
+    var doc; try { doc = f.contentDocument; } catch (e) { return; }
+    if (!doc || f !== loginFrame) return;
+    var u = el('loginEmail'), p = el('loginPassword'), form = el('loginForm'), tog = el('pwToggle');
+    if (!u || !p || !form) return;
+    u.value = lsGet('simk_last_user') || '';
+    (u.value ? p : u).focus();
+    Array.prototype.forEach.call(doc.querySelectorAll('a'), function (a) { a.addEventListener('click', function (ev) { ev.preventDefault(); }); });
+    if (tog) tog.addEventListener('click', function () {
+      var show = p.type === 'password'; p.type = show ? 'text' : 'password';
+      tog.innerHTML = '<i class="bi ' + (show ? 'bi-eye-slash' : 'bi-eye') + '"></i>';
+    });
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      if (pend) return;
+      var user = u.value.trim().toLowerCase(), pw = p.value;
+      if (!user) return loginErr('Username wajib diisi.', u);
+      if (!pw) return loginErr('Kata sandi wajib diisi.', p);
+      var er = el('loginError'); if (er) er.classList.add('d-none');
+      var r = el('loginRemember');
+      pend = { u: user, p: pw, r: r ? !!r.checked : true };
+      lsSet('simk_last_user', user);
+      var btn = el('loginBtn');
+      if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner-inline"></span> Memverifikasi…'; }
+    });
+  }
+  function loginErr(msg, focusEl) {
+    var m = el('loginErrorMsg'), er = el('loginError');
+    if (m) m.textContent = msg; if (er) er.classList.remove('d-none');
+    if (focusEl) focusEl.focus();
+  }
+  // Aplikasi asli siap di halaman masuk → kirim isian (hanya ke alamat Google yang sudah diperiksa), lalu serahkan
+  function handoffLogin(win, origin) {
+    if (!loginShown) return;
+    var u = el('loginEmail'), p = el('loginPassword'), r = el('loginRemember');
+    var doc = null; try { doc = loginFrame.contentDocument; } catch (e) { /* abaikan */ }
+    var act = doc && doc.activeElement ? doc.activeElement.id : '';
+    try {
+      if (pend) win.postMessage({ simk: 'login', u: pend.u, p: pend.p, r: pend.r }, origin);
+      else if (u && p) win.postMessage({ simk: 'prefill', u: u.value, p: p.value, r: r ? !!r.checked : true,
+        focus: act === 'loginPassword' ? 'password' : act === 'loginEmail' ? 'user' : (u.value ? 'password' : 'user') }, origin);
+    } catch (e) { /* abaikan */ }
+    if (p) p.value = '';
+    pend = null;
+    hideLogin(true);
+  }
+  function hideLogin(fast) {
+    if (!loginShown) return; loginShown = false; pend = null;
+    var w = $('loginWrap'); w.classList.add('fade');
+    setTimeout(function () { w.classList.add('hidden'); w.innerHTML = ''; loginFrame = null; }, fast ? 120 : 300);
+  }
+
+  if (URL_OK.test(EXEC_URL) && navigator.onLine) {
+    if (sesiMungkinHabis()) clearSnap();            // sesi kemungkinan sudah habis → langsung halaman masuk
+    if (!showSnap()) showLoginSnap();
+  }
 
   if (!URL_OK.test(EXEC_URL)) {
     hideSplash(); show('setup');
   } else {
     loadApp();
     window.addEventListener('online', function () { if (!loaded || !$('offline').classList.contains('hidden')) loadApp(); });
-    window.addEventListener('offline', function () { if (!loaded) { hideSplash(); hideSnap(); show('offline'); } });
+    window.addEventListener('offline', function () { if (!loaded) { hideSplash(); hideSnap(); hideLogin(); show('offline'); } });
     $('btnRetry').addEventListener('click', loadApp);
   }
 
