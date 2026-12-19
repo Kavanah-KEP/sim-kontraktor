@@ -21,6 +21,9 @@
   <meta name="apple-mobile-web-app-title" content="SIM Kontraktor">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 
+  <!-- v1.3: sambungan ke Google dibuka lebih awal -->
+  <link rel="preconnect" href="https://script.google.com">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
@@ -38,6 +41,9 @@
 
   <!-- v1.2: tampilan aplikasi instan (salinan tata letak terakhir, tanpa data) sambil aplikasi asli dimuat -->
   <div id="snapWrap" class="snap-wrap hidden" aria-hidden="true"></div>
+
+  <!-- v1.3: halaman masuk instan (bisa langsung diketik) sambil aplikasi asli dimuat -->
+  <div id="loginWrap" class="snap-wrap login-wrap hidden"></div>
 
   <!-- Pesan tanpa internet -->
   <div id="offline" class="panel hidden" role="alert">
