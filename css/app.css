@@ -13,6 +13,8 @@ body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-are
   background: #F4F6F9; transition: opacity .25s ease; }
 .snap-wrap.fade { opacity: 0; pointer-events: none; }
 .snap-wrap iframe { width: 100%; height: 100%; border: 0; display: block; }
+/* v1.3: halaman masuk instan */
+.login-wrap { z-index: 16; background: #fff; }
 
 .splash { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 6px; background: var(--navy); transition: opacity .35s ease; text-align: center; padding: 24px; }
